@@ -1,44 +1,44 @@
-/* Verso — Botanical Field-Journal Design System Tokens */
+/* Verso — Salvianvihreä (Sage Botanical) Design System Tokens */
 
 :root {
-  /* Palette: Light (Warm natural paper) */
-  --bg: #f6f4ee;
-  --bg-subtle: #eeeae0;
-  --surface: #ffffff;
-  --surface-elevated: #fcfbf8;
-  --border: #e3ddd1;
-  --border-strong: #cfc6b5;
+  /* Palette: Light (Salvianvihreä) */
+  --bg: #eef3ee;
+  --bg-subtle: #e2ebe2;
+  --surface: #f9fbf8;
+  --surface-elevated: #ffffff;
+  --border: #d1ded2;
+  --border-strong: #b6c9b8;
 
-  --ink: #1a2420;
-  --ink-secondary: #3c4a43;
-  --ink-muted: #5d6c64;
+  --ink: #1e2a22;
+  --ink-secondary: #3b4d41;
+  --ink-muted: #5c7062;
 
-  --primary: #1f4e3d;
-  --primary-hover: #173d2f;
-  --primary-soft: #e6efe9;
-  --primary-ink: #f6f4ee;
+  --primary: #567d63;
+  --primary-hover: #466852;
+  --primary-soft: #dce8de;
+  --primary-ink: #f9fbf8;
 
-  --moss: #3b7a57;
-  --moss-soft: #e8f2ec;
+  --moss: #6b9478;
+  --moss-soft: #e2eee4;
 
-  --chili: #c84b31;
-  --chili-hover: #a83a23;
-  --chili-soft: #faebe6;
+  --chili: #c45a41;
+  --chili-hover: #a64731;
+  --chili-soft: #f8eae6;
 
-  --ochre: #b57b1e;
-  --ochre-soft: #f8f0df;
+  --ochre: #b5832c;
+  --ochre-soft: #f6efdf;
 
-  --water: #2c6e85;
-  --water-soft: #e7f2f6;
+  --water: #487e8c;
+  --water-soft: #e4f0f3;
 
-  --danger: #b42318;
-  --danger-soft: #fdecec;
+  --danger: #b8322a;
+  --danger-soft: #fbeaea;
 
   /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(26, 36, 32, 0.04);
-  --shadow-sm: 0 2px 6px rgba(26, 36, 32, 0.06), 0 1px 2px rgba(26, 36, 32, 0.03);
-  --shadow-md: 0 10px 26px rgba(26, 36, 32, 0.08), 0 2px 6px rgba(26, 36, 32, 0.04);
-  --shadow-lg: 0 22px 48px rgba(26, 36, 32, 0.14);
+  --shadow-xs: 0 1px 2px rgba(30, 42, 34, 0.04);
+  --shadow-sm: 0 2px 6px rgba(30, 42, 34, 0.06), 0 1px 2px rgba(30, 42, 34, 0.03);
+  --shadow-md: 0 10px 26px rgba(30, 42, 34, 0.08), 0 2px 6px rgba(30, 42, 34, 0.04);
+  --shadow-lg: 0 22px 48px rgba(30, 42, 34, 0.14);
 
   /* Radii */
   --radius-sm: 8px;
@@ -71,37 +71,37 @@
 }
 
 [data-theme="dark"] {
-  --bg: #111714;
-  --bg-subtle: #161f1a;
-  --surface: #19221e;
-  --surface-elevated: #202b26;
-  --border: #2a3731;
-  --border-strong: #3a4a42;
+  --bg: #141b16;
+  --bg-subtle: #1b251e;
+  --surface: #1f2a22;
+  --surface-elevated: #26342a;
+  --border: #304035;
+  --border-strong: #425648;
 
-  --ink: #ecf1ed;
-  --ink-secondary: #c7d3cb;
-  --ink-muted: #93a49b;
+  --ink: #ebf2ec;
+  --ink-secondary: #c6d5c9;
+  --ink-muted: #91a696;
 
-  --primary: #52a67e;
-  --primary-hover: #64b890;
-  --primary-soft: #1d352a;
-  --primary-ink: #0f1612;
+  --primary: #8db599;
+  --primary-hover: #a1c4ab;
+  --primary-soft: #25372b;
+  --primary-ink: #111813;
 
-  --moss: #6bb991;
-  --moss-soft: #1d3228;
+  --moss: #7ca689;
+  --moss-soft: #233328;
 
-  --chili: #e06d53;
-  --chili-hover: #eb846d;
-  --chili-soft: #38211b;
+  --chili: #df7961;
+  --chili-hover: #ea8f7a;
+  --chili-soft: #38231e;
 
-  --ochre: #dfa243;
-  --ochre-soft: #332717;
+  --ochre: #d9a64e;
+  --ochre-soft: #332919;
 
-  --water: #5aa9c4;
-  --water-soft: #182b33;
+  --water: #6aa8b8;
+  --water-soft: #1b2d33;
 
-  --danger: #f06d62;
-  --danger-soft: #361c1a;
+  --danger: #ec746a;
+  --danger-soft: #381f1d;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);

@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Itse hostattava kotipuutarhan kasvupäiväkirja, lajikekirjasto ja kasvatusteltan anturiseuranta.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f6f4ee",
-    theme_color: "#1f4e3d",
+    background_color: "#eef3ee",
+    theme_color: "#567d63",
     icons: [
       {
         src: "/icons/icon.svg",

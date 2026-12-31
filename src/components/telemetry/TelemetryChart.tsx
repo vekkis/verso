@@ -42,13 +42,13 @@ const RANGES: Array<{ value: TelemetryRange; label: string }> = [
 ];
 
 const METRIC_COLORS: Record<string, string> = {
-  temperature: "#c84b31",
-  humidity: "#2c6e85",
-  vpd: "#3b7a57",
-  soil_moisture: "#8d6346",
-  light: "#c68b2c",
-  co2: "#55635c",
-  relay_state: "#1f4e3d",
+  temperature: "#c45a41",
+  humidity: "#487e8c",
+  vpd: "#567d63",
+  soil_moisture: "#8d6b4f",
+  light: "#b5832c",
+  co2: "#5c7062",
+  relay_state: "#6b9478",
 };
 
 function formatAxisTime(iso: string, range: TelemetryRange): string {
@@ -330,8 +330,8 @@ export function TelemetryChart({
                         <ReferenceArea
                           y1={targetBand.min}
                           y2={targetBand.max}
-                          fill="#3b7a57"
-                          fillOpacity={0.12}
+                          fill="#6b9478"
+                          fillOpacity={0.16}
                           strokeOpacity={0}
                         />
                       )}
