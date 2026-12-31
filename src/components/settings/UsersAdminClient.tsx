@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 
 interface UserRow {
   id: string;
+  username: string;
   email: string;
   displayName: string;
   role: UserRole;
@@ -164,7 +165,16 @@ export function UsersAdminClient({
                 <strong>
                   {u.displayName} {u.id === currentUserId ? "(sinä)" : ""}
                 </strong>
-                <div className="field-hint">{u.email}</div>
+                <div className="field-hint">
+                  <Link
+                    href={`/${u.username}`}
+                    className="font-mono"
+                    style={{ color: "var(--primary)", textDecoration: "underline" }}
+                  >
+                    /{u.username}
+                  </Link>{" "}
+                  · {u.email}
+                </div>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                 <select

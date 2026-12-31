@@ -10,6 +10,7 @@ export function SetupForm() {
   const { showToast } = useToast();
 
   const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -30,18 +31,22 @@ export function SetupForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           displayName: displayName.trim(),
+          username: username.trim() || undefined,
           email: email.trim(),
           password,
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        user?: { username: string };
+        error?: string;
+      };
       if (!res.ok) {
         setError(data.error ?? "Käyttöönotto epäonnistui.");
         setSubmitting(false);
         return;
       }
       showToast("Pääkäyttäjätili luotu — tervetuloa Versoon!", "success");
-      router.push("/");
+      router.push(data.user?.username ? `/${data.user.username}` : "/");
       router.refresh();
     } catch {
       setError("Yhteysvirhe palvelimeen.");
@@ -80,6 +85,17 @@ export function SetupForm() {
           placeholder="esim. Matti"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="setup-username">Käyttäjänimi (puutarhasi osoite /nimi)</label>
+        <input
+          id="setup-username"
+          className="input font-mono"
+          placeholder="esim. vekkis (valinnainen)"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
         />
       </div>
 

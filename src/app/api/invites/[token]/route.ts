@@ -4,6 +4,13 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { hashPassword, sha256Hex } from "@/lib/auth/password";
 import { createSession, setSessionCookie } from "@/lib/auth/session";
+import {
+  createStarterZonesForUser,
+  generateUniqueUsername,
+  isUsernameTaken,
+  normalizeUsername,
+  validateUsername,
+} from "@/lib/auth/username";
 import { jsonError } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +18,7 @@ export const dynamic = "force-dynamic";
 const redeemSchema = z.object({
   email: z.string().trim().email("Anna kelvollinen sähköpostiosoite."),
   displayName: z.string().trim().min(2, "Nimen on oltava vähintään 2 merkkiä.").max(60),
+  username: z.string().trim().max(32).optional(),
   password: z.string().min(8, "Salasanan on oltava vähintään 8 merkkiä.").max(128),
 });
 
@@ -75,6 +83,18 @@ export async function POST(
     return jsonError(parsed.error.issues[0]?.message ?? "Virheelliset tiedot.", 400);
   }
 
+  let username: string;
+  if (parsed.data.username && parsed.data.username.trim()) {
+    username = normalizeUsername(parsed.data.username);
+    const err = validateUsername(username);
+    if (err) return jsonError(err, 400);
+    if (await isUsernameTaken(username)) {
+      return jsonError("Tämä käyttäjänimi on jo käytössä.", 409);
+    }
+  } else {
+    username = await generateUniqueUsername(parsed.data.displayName);
+  }
+
   const tokenHash = sha256Hex(token);
   const email = parsed.data.email.toLowerCase();
   const passwordHash = await hashPassword(parsed.data.password);
@@ -85,6 +105,7 @@ export async function POST(
         ok: true;
         user: {
           id: string;
+          username: string;
           email: string;
           displayName: string;
           role: "admin" | "gardener" | "viewer";
@@ -135,15 +156,18 @@ export async function POST(
       const [user] = await tx
         .insert(schema.users)
         .values({
+          username,
           email,
           displayName: parsed.data.displayName,
           passwordHash,
           role: invite.role,
           avatarColor,
           isActive: true,
+          isPublicProfile: true,
         })
         .returning({
           id: schema.users.id,
+          username: schema.users.username,
           email: schema.users.email,
           displayName: schema.users.displayName,
           role: schema.users.role,
@@ -164,6 +188,8 @@ export async function POST(
   if (!result.ok) {
     return jsonError(result.message, result.status);
   }
+
+  await createStarterZonesForUser(result.user.id, result.user.username);
 
   const session = await createSession(
     result.user.id,

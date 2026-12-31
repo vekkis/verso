@@ -56,9 +56,16 @@ export function AppShell({
 
   const canWrite = user?.role === "admin" || user?.role === "gardener";
   const isAdmin = user?.role === "admin";
+  const gardenHref = user ? `/${user.username}` : "/";
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/" || pathname.startsWith("/kasvit");
+    if (href === gardenHref) {
+      return (
+        pathname === gardenHref ||
+        pathname === "/" ||
+        pathname.startsWith("/kasvit")
+      );
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -75,7 +82,7 @@ export function AppShell({
     <div className={styles.shell}>
       {/* Mobile top bar */}
       <header className={`${styles.topbar} no-print`}>
-        <Link href="/" className={styles.brand}>
+        <Link href={gardenHref} className={styles.brand}>
           <img
             src="/icons/icon.svg"
             alt="Verso"
@@ -92,7 +99,7 @@ export function AppShell({
               href="/asetukset"
               className={styles.userAvatar}
               style={{ background: user.avatarColor }}
-              title={`${user.displayName} (${ROLE_LABELS[user.role]})`}
+              title={`${user.displayName} (@${user.username})`}
             >
               {getInitials(user.displayName)}
             </Link>
@@ -109,7 +116,7 @@ export function AppShell({
       <aside className={`${styles.sidebar} no-print`}>
         <div className={styles.sidebarHeader}>
           <div>
-            <Link href="/" className={styles.brand}>
+            <Link href={gardenHref} className={styles.brand}>
               <img
                 src="/icons/icon.svg"
                 alt="Verso"
@@ -126,22 +133,24 @@ export function AppShell({
 
         <nav className={styles.navList} aria-label="Päävalikko">
           <Link
-            href="/"
-            className={`${styles.navLink} ${isActive("/") ? styles.navLinkActive : ""}`}
+            href={gardenHref}
+            className={`${styles.navLink} ${isActive(gardenHref) ? styles.navLinkActive : ""}`}
           >
             <Sprout size={19} />
-            <span>Puutarha</span>
+            <span>{user ? "Oma puutarha" : "Etusivu"}</span>
           </Link>
-          <Link
-            href="/alueet"
-            className={`${styles.navLink} ${isActive("/alueet") ? styles.navLinkActive : ""}`}
-          >
-            <ThermometerSun size={19} />
-            <span>Alueet & anturit</span>
-            {activeAlertCount > 0 && (
-              <span className={styles.navBadge}>{activeAlertCount}</span>
-            )}
-          </Link>
+          {user && (
+            <Link
+              href="/alueet"
+              className={`${styles.navLink} ${isActive("/alueet") ? styles.navLinkActive : ""}`}
+            >
+              <ThermometerSun size={19} />
+              <span>Alueet & anturit</span>
+              {activeAlertCount > 0 && (
+                <span className={styles.navBadge}>{activeAlertCount}</span>
+              )}
+            </Link>
+          )}
           <Link
             href="/lajikkeet"
             className={`${styles.navLink} ${isActive("/lajikkeet") ? styles.navLinkActive : ""}`}
@@ -158,23 +167,23 @@ export function AppShell({
               <span>Tili & asetukset</span>
             </Link>
           )}
+          {canWrite && (
+            <Link
+              href="/asetukset/laitteet"
+              className={`${styles.navLink} ${pathname === "/asetukset/laitteet" ? styles.navLinkActive : ""}`}
+            >
+              <Cpu size={19} />
+              <span>IoT-laitteet</span>
+            </Link>
+          )}
           {isAdmin && (
-            <>
-              <Link
-                href="/asetukset/kayttajat"
-                className={`${styles.navLink} ${pathname === "/asetukset/kayttajat" ? styles.navLinkActive : ""}`}
-              >
-                <Users size={19} />
-                <span>Käyttäjät & kutsut</span>
-              </Link>
-              <Link
-                href="/asetukset/laitteet"
-                className={`${styles.navLink} ${pathname === "/asetukset/laitteet" ? styles.navLinkActive : ""}`}
-              >
-                <Cpu size={19} />
-                <span>IoT-laitteet</span>
-              </Link>
-            </>
+            <Link
+              href="/asetukset/kayttajat"
+              className={`${styles.navLink} ${pathname === "/asetukset/kayttajat" ? styles.navLinkActive : ""}`}
+            >
+              <Users size={19} />
+              <span>Käyttäjät & kutsut</span>
+            </Link>
           )}
         </nav>
 
@@ -201,7 +210,9 @@ export function AppShell({
                 </span>
                 <div className={styles.userInfo}>
                   <div className={styles.userName}>{user.displayName}</div>
-                  <div className={styles.userRole}>{ROLE_LABELS[user.role]}</div>
+                  <div className={styles.userRole}>
+                    @{user.username} · {ROLE_LABELS[user.role]}
+                  </div>
                 </div>
               </div>
               <button
@@ -228,21 +239,21 @@ export function AppShell({
       {/* Mobile bottom navigation */}
       <nav className={`${styles.bottomNav} no-print`} aria-label="Mobiilivalikko">
         <Link
-          href="/"
-          className={`${styles.bottomLink} ${isActive("/") ? styles.bottomLinkActive : ""}`}
+          href={gardenHref}
+          className={`${styles.bottomLink} ${isActive(gardenHref) ? styles.bottomLinkActive : ""}`}
         >
           <Sprout size={20} />
-          <span>Puutarha</span>
+          <span>{user ? "Puutarha" : "Verso"}</span>
         </Link>
         <Link
-          href="/alueet"
-          className={`${styles.bottomLink} ${isActive("/alueet") ? styles.bottomLinkActive : ""}`}
+          href={user ? "/alueet" : "/lajikkeet"}
+          className={`${styles.bottomLink} ${isActive(user ? "/alueet" : "/lajikkeet") ? styles.bottomLinkActive : ""}`}
         >
-          <ThermometerSun size={20} />
-          {activeAlertCount > 0 && (
+          {user ? <ThermometerSun size={20} /> : <BookOpen size={20} />}
+          {user && activeAlertCount > 0 && (
             <span className={styles.alertDot}>{activeAlertCount}</span>
           )}
-          <span>Alueet</span>
+          <span>{user ? "Alueet" : "Lajikkeet"}</span>
         </Link>
 
         {canWrite ? (

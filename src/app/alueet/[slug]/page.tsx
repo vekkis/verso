@@ -23,11 +23,19 @@ export default async function ZoneDetailPage({
     .where(eq(schema.zones.slug, slug))
     .limit(1);
 
-  if (!zone || (!user && !zone.isPublic)) {
+  if (!zone) {
     notFound();
   }
 
-  const canSeeTelemetry = Boolean(user !== null || zone.isPublicTelemetry);
+  const isOwnerOrAdmin = Boolean(
+    user && (zone.ownerId === user.id || user.role === "admin")
+  );
+  if (!isOwnerOrAdmin && !zone.isPublic) {
+    notFound();
+  }
+
+  const canManageZone = Boolean(isOwnerOrAdmin && canEdit(user));
+  const canSeeTelemetry = Boolean(isOwnerOrAdmin || zone.isPublicTelemetry);
 
   const plantRows = await db
     .select({
@@ -40,9 +48,9 @@ export default async function ZoneDetailPage({
     .where(eq(schema.plants.zoneId, zone.id))
     .orderBy(asc(schema.plants.name));
 
-  const visiblePlants = (user ? plantRows : plantRows.filter((p) => p.isPublic)).map(
-    (p) => ({ id: p.id, slug: p.slug, name: p.name })
-  );
+  const visiblePlants = (
+    isOwnerOrAdmin ? plantRows : plantRows.filter((p) => p.isPublic)
+  ).map((p) => ({ id: p.id, slug: p.slug, name: p.name }));
 
   const sensors = canSeeTelemetry
     ? await db
@@ -59,7 +67,7 @@ export default async function ZoneDetailPage({
         .orderBy(asc(schema.sensors.label))
     : [];
 
-  const rules = canEdit(user)
+  const rules = canManageZone
     ? (
         await db
           .select({
@@ -115,8 +123,8 @@ export default async function ZoneDetailPage({
       rules={rules}
       events={events}
       canSeeTelemetry={canSeeTelemetry}
-      canEdit={canEdit(user)}
-      isAdmin={isAdmin(user)}
+      canEdit={canManageZone}
+      isAdmin={canManageZone}
     />
   );
 }

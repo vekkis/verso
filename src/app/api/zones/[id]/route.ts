@@ -41,7 +41,14 @@ export async function GET(
     .where(isUuid(id) ? eq(schema.zones.id, id) : eq(schema.zones.slug, id))
     .limit(1);
 
-  if (!zone || (!user && !zone.isPublic)) {
+  if (!zone) {
+    return jsonError("Kasvatusaluetta ei löytynyt.", 404);
+  }
+
+  const isOwnerOrAdmin =
+    user !== null && (zone.ownerId === user.id || user.role === "admin");
+
+  if (!isOwnerOrAdmin && !zone.isPublic) {
     return jsonError("Kasvatusaluetta ei löytynyt.", 404);
   }
 
@@ -52,7 +59,7 @@ export async function PATCH(
   request: Request,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireRole(["admin"]);
+  const auth = await requireRole(["admin", "gardener"]);
   if (auth.error) return auth.error;
 
   const { id } = await ctx.params;
@@ -71,13 +78,23 @@ export async function PATCH(
   }
 
   const db = getDb();
+  const [existing] = await db
+    .select()
+    .from(schema.zones)
+    .where(eq(schema.zones.id, id))
+    .limit(1);
+
+  if (!existing) return jsonError("Aluetta ei löytynyt.", 404);
+  if (existing.ownerId !== auth.user.id && auth.user.role !== "admin") {
+    return jsonError("Sinulla ei ole oikeutta muokata tätä aluetta.", 403);
+  }
+
   const [updated] = await db
     .update(schema.zones)
     .set(parsed.data)
     .where(eq(schema.zones.id, id))
     .returning();
 
-  if (!updated) return jsonError("Aluetta ei löytynyt.", 404);
   return NextResponse.json({ zone: updated });
 }
 
@@ -85,13 +102,24 @@ export async function DELETE(
   _request: Request,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireRole(["admin"]);
+  const auth = await requireRole(["admin", "gardener"]);
   if (auth.error) return auth.error;
 
   const { id } = await ctx.params;
   if (!isUuid(id)) return jsonError("Virheellinen aluetunniste.", 400);
 
   const db = getDb();
+  const [existing] = await db
+    .select({ ownerId: schema.zones.ownerId })
+    .from(schema.zones)
+    .where(eq(schema.zones.id, id))
+    .limit(1);
+
+  if (!existing) return jsonError("Aluetta ei löytynyt.", 404);
+  if (existing.ownerId !== auth.user.id && auth.user.role !== "admin") {
+    return jsonError("Sinulla ei ole oikeutta poistaa tätä aluetta.", 403);
+  }
+
   await db.delete(schema.zones).where(eq(schema.zones.id, id));
   return NextResponse.json({ ok: true });
 }

@@ -20,7 +20,7 @@ export async function PATCH(
   request: Request,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireRole(["admin"]);
+  const auth = await requireRole(["admin", "gardener"]);
   if (auth.error) return auth.error;
 
   const { id } = await ctx.params;
@@ -39,6 +39,17 @@ export async function PATCH(
   }
 
   const db = getDb();
+  const [existing] = await db
+    .select({ ownerId: schema.iotDevices.ownerId })
+    .from(schema.iotDevices)
+    .where(eq(schema.iotDevices.id, id))
+    .limit(1);
+
+  if (!existing) return jsonError("Laitetta ei löytynyt.", 404);
+  if (existing.ownerId !== auth.user.id && auth.user.role !== "admin") {
+    return jsonError("Sinulla ei ole oikeutta muokata tätä laitetta.", 403);
+  }
+
   const updates: Partial<typeof schema.iotDevices.$inferInsert> = {};
   if (parsed.data.name !== undefined) updates.name = parsed.data.name;
   if (parsed.data.zoneId !== undefined) updates.zoneId = parsed.data.zoneId;
@@ -69,8 +80,6 @@ export async function PATCH(
       lastSeenAt: schema.iotDevices.lastSeenAt,
     });
 
-  if (!updated) return jsonError("Laitetta ei löytynyt.", 404);
-
   if (parsed.data.zoneId !== undefined) {
     await db
       .update(schema.sensors)
@@ -88,13 +97,24 @@ export async function DELETE(
   _request: Request,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireRole(["admin"]);
+  const auth = await requireRole(["admin", "gardener"]);
   if (auth.error) return auth.error;
 
   const { id } = await ctx.params;
   if (!isUuid(id)) return jsonError("Virheellinen laitetunniste.", 400);
 
   const db = getDb();
+  const [existing] = await db
+    .select({ ownerId: schema.iotDevices.ownerId })
+    .from(schema.iotDevices)
+    .where(eq(schema.iotDevices.id, id))
+    .limit(1);
+
+  if (!existing) return jsonError("Laitetta ei löytynyt.", 404);
+  if (existing.ownerId !== auth.user.id && auth.user.role !== "admin") {
+    return jsonError("Sinulla ei ole oikeutta poistaa tätä laitetta.", 403);
+  }
+
   await db.delete(schema.iotDevices).where(eq(schema.iotDevices.id, id));
   return NextResponse.json({ ok: true });
 }

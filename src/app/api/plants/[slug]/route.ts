@@ -141,6 +141,9 @@ export async function PATCH(
     .limit(1);
 
   if (!existing) return jsonError("Kasvia ei löytynyt.", 404);
+  if (existing.ownerId && existing.ownerId !== auth.user.id && auth.user.role !== "admin") {
+    return jsonError("Sinulla ei ole oikeutta muokata tätä kasvia.", 403);
+  }
 
   const d = parsed.data;
   const updates: Partial<typeof schema.plants.$inferInsert> = {
@@ -241,6 +244,9 @@ export async function DELETE(
     .limit(1);
 
   if (!plant) return jsonError("Kasvia ei löytynyt.", 404);
+  if (plant.ownerId && plant.ownerId !== auth.user.id && auth.user.role !== "admin") {
+    return jsonError("Sinulla ei ole oikeutta poistaa tätä kasvia.", 403);
+  }
 
   const photos = await db
     .select({

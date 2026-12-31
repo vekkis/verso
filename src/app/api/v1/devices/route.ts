@@ -24,6 +24,7 @@ export async function GET() {
   const devices = await db
     .select({
       id: schema.iotDevices.id,
+      ownerId: schema.iotDevices.ownerId,
       zoneId: schema.iotDevices.zoneId,
       name: schema.iotDevices.name,
       deviceKey: schema.iotDevices.deviceKey,
@@ -39,6 +40,7 @@ export async function GET() {
     })
     .from(schema.iotDevices)
     .leftJoin(schema.zones, eq(schema.iotDevices.zoneId, schema.zones.id))
+    .where(eq(schema.iotDevices.ownerId, auth.user.id))
     .orderBy(asc(schema.iotDevices.name));
 
   const sensors = await db
@@ -55,7 +57,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireRole(["admin"]);
+  const auth = await requireRole(["admin", "gardener"]);
   if (auth.error) return auth.error;
 
   let body: unknown;
@@ -71,7 +73,18 @@ export async function POST(request: Request) {
   }
 
   const db = getDb();
-  let deviceKey = slugify(parsed.data.deviceKey || parsed.data.name);
+  if (parsed.data.zoneId) {
+    const [z] = await db
+      .select({ ownerId: schema.zones.ownerId })
+      .from(schema.zones)
+      .where(eq(schema.zones.id, parsed.data.zoneId))
+      .limit(1);
+    if (!z || (z.ownerId !== auth.user.id && auth.user.role !== "admin")) {
+      return jsonError("Valittu kasvatusalue ei kuulu tilillesi.", 403);
+    }
+  }
+
+  let deviceKey = slugify(parsed.data.deviceKey || `${auth.user.username}-${parsed.data.name}`);
   const [dup] = await db
     .select({ id: schema.iotDevices.id })
     .from(schema.iotDevices)
@@ -85,6 +98,7 @@ export async function POST(request: Request) {
   const [created] = await db
     .insert(schema.iotDevices)
     .values({
+      ownerId: auth.user.id,
       name: parsed.data.name,
       deviceKey,
       zoneId: parsed.data.zoneId ?? null,

@@ -25,14 +25,17 @@ export function LoginForm({ needsSetup }: { needsSetup: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), password }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        user?: { username: string };
+        error?: string;
+      };
       if (!res.ok) {
         setError(data.error ?? "Kirjautuminen epäonnistui.");
         setSubmitting(false);
         return;
       }
       showToast("Tervetuloa takaisin!", "success");
-      router.push("/");
+      router.push(data.user?.username ? `/${data.user.username}` : "/");
       router.refresh();
     } catch {
       setError("Yhteysvirhe palvelimeen.");

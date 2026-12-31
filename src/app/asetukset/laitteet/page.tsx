@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getSessionUser } from "@/lib/auth/session";
+import { canEdit } from "@/lib/auth/guards";
 import { DevicesAdminClient } from "@/components/settings/DevicesAdminClient";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function DevicesAdminPage() {
   const user = await getSessionUser();
   if (!user) redirect("/kirjaudu");
-  if (user.role !== "admin") redirect("/asetukset");
+  if (!canEdit(user)) redirect("/asetukset");
 
   const db = getDb();
   const deviceRows = await db
@@ -30,6 +31,7 @@ export default async function DevicesAdminPage() {
     })
     .from(schema.iotDevices)
     .leftJoin(schema.zones, eq(schema.iotDevices.zoneId, schema.zones.id))
+    .where(eq(schema.iotDevices.ownerId, user.id))
     .orderBy(asc(schema.iotDevices.name));
 
   const sensors = await db
@@ -44,16 +46,17 @@ export default async function DevicesAdminPage() {
   const zones = await db
     .select({ id: schema.zones.id, name: schema.zones.name })
     .from(schema.zones)
+    .where(eq(schema.zones.ownerId, user.id))
     .orderBy(asc(schema.zones.sortOrder), asc(schema.zones.name));
 
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1>IoT-laitteet & anturit</h1>
+          <h1>IoT-laitteet &amp; anturit</h1>
           <p className="page-subtitle">
-            Yhdistä ESP32- tai Raspberry Pi -anturit HTTP REST API:n tai MQTT:n
-            kautta kasvatustelttaan.
+            Yhdistä omat ESP32- tai Raspberry Pi -anturisi HTTP REST API:n tai
+            MQTT:n kautta kasvatustelttaasi.
           </p>
         </div>
       </div>

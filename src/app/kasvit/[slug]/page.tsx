@@ -23,9 +23,35 @@ export default async function PlantDetailPage({
     .where(eq(schema.plants.slug, slug))
     .limit(1);
 
-  if (!plant || (!user && !plant.isPublic)) {
+  if (!plant) {
     notFound();
   }
+
+  const owner = plant.ownerId
+    ? (
+        await db
+          .select({
+            id: schema.users.id,
+            username: schema.users.username,
+            isPublicProfile: schema.users.isPublicProfile,
+          })
+          .from(schema.users)
+          .where(eq(schema.users.id, plant.ownerId))
+          .limit(1)
+      )[0] ?? null
+    : null;
+
+  const isOwnerOrAdmin = Boolean(
+    user && (plant.ownerId === user.id || user.role === "admin")
+  );
+  const isPubliclyVisible =
+    plant.isPublic && (owner ? owner.isPublicProfile : true);
+
+  if (!isOwnerOrAdmin && !isPubliclyVisible) {
+    notFound();
+  }
+
+  const canEditPlant = Boolean(isOwnerOrAdmin && canEdit(user));
 
   const variety = plant.varietyId
     ? (
@@ -47,12 +73,14 @@ export default async function PlantDetailPage({
       )[0] ?? null
     : null;
 
-  const allZones = canEdit(user)
-    ? await db
-        .select({ id: schema.zones.id, name: schema.zones.name })
-        .from(schema.zones)
-        .orderBy(asc(schema.zones.sortOrder), asc(schema.zones.name))
-    : [];
+  const allZones =
+    canEditPlant && plant.ownerId
+      ? await db
+          .select({ id: schema.zones.id, name: schema.zones.name })
+          .from(schema.zones)
+          .where(eq(schema.zones.ownerId, plant.ownerId))
+          .orderBy(asc(schema.zones.sortOrder), asc(schema.zones.name))
+      : [];
 
   const logRows = await db
     .select({
@@ -64,7 +92,7 @@ export default async function PlantDetailPage({
     .where(eq(schema.plantLogs.plantId, plant.id))
     .orderBy(desc(schema.plantLogs.occurredAt), desc(schema.plantLogs.createdAt));
 
-  const logs = (user ? logRows : logRows.filter((r) => r.log.isPublic)).map(
+  const logs = (isOwnerOrAdmin ? logRows : logRows.filter((r) => r.log.isPublic)).map(
     (r) => ({
       id: r.log.id,
       eventType: r.log.eventType,
@@ -83,7 +111,7 @@ export default async function PlantDetailPage({
     .where(eq(schema.plantPhotos.plantId, plant.id))
     .orderBy(desc(schema.plantPhotos.takenAt));
 
-  const photos = (user ? photoRows : photoRows.filter((p) => p.isPublic)).map(
+  const photos = (isOwnerOrAdmin ? photoRows : photoRows.filter((p) => p.isPublic)).map(
     (p) => ({
       id: p.id,
       filePath: p.filePath,
@@ -95,7 +123,7 @@ export default async function PlantDetailPage({
   );
 
   const canSeeTelemetry = Boolean(
-    zone && (user !== null || (zone.isPublic && zone.isPublicTelemetry))
+    zone && (isOwnerOrAdmin || (zone.isPublic && zone.isPublicTelemetry))
   );
 
   return (
@@ -128,9 +156,10 @@ export default async function PlantDetailPage({
       logs={logs}
       photos={photos}
       allZones={allZones}
-      canEdit={canEdit(user)}
+      canEdit={canEditPlant}
       canSeeTelemetry={canSeeTelemetry}
-      isAuthenticated={Boolean(user)}
+      isAuthenticated={isOwnerOrAdmin}
+      ownerUsername={owner?.username ?? null}
     />
   );
 }

@@ -86,17 +86,12 @@ export default async function RootLayout({
           name: schema.plants.name,
         })
         .from(schema.plants)
+        .where(eq(schema.plants.ownerId, user.id))
         .orderBy(desc(schema.plants.updatedAt))
         .limit(80);
     }
 
     if (user) {
-      const [{ value }] = await db
-        .select({ value: count() })
-        .from(schema.alertEvents)
-        .where(isNull(schema.alertEvents.acknowledgedAt));
-      activeAlertCount = value;
-    } else {
       const [{ value }] = await db
         .select({ value: count() })
         .from(schema.alertEvents)
@@ -108,8 +103,7 @@ export default async function RootLayout({
         .where(
           and(
             isNull(schema.alertEvents.acknowledgedAt),
-            eq(schema.zones.isPublic, true),
-            eq(schema.zones.isPublicTelemetry, true)
+            eq(schema.zones.ownerId, user.id)
           )
         );
       activeAlertCount = value;

@@ -16,6 +16,7 @@ export default async function UsersAdminPage() {
   const userRows = await db
     .select({
       id: schema.users.id,
+      username: schema.users.username,
       email: schema.users.email,
       displayName: schema.users.displayName,
       role: schema.users.role,

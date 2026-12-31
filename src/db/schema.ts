@@ -109,18 +109,26 @@ export interface PlantLogMetrics {
   [key: string]: string | number | boolean | undefined;
 }
 
-export const users = pgTable("users", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  email: text("email").notNull().unique(),
-  displayName: text("display_name").notNull(),
-  passwordHash: text("password_hash").notNull(),
-  role: text("role").$type<UserRole>().notNull().default("gardener"),
-  avatarColor: text("avatar_color").notNull().default("#1F4E3D"),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    username: text("username").notNull().unique(),
+    email: text("email").notNull().unique(),
+    displayName: text("display_name").notNull(),
+    gardenTitle: text("garden_title"),
+    bio: text("bio"),
+    isPublicProfile: boolean("is_public_profile").notNull().default(true),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").$type<UserRole>().notNull().default("gardener"),
+    avatarColor: text("avatar_color").notNull().default("#1F4E3D"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("users_username_uniq").on(table.username)]
+);
 
 export const sessions = pgTable(
   "sessions",
@@ -199,30 +207,37 @@ export const varieties = pgTable(
   (table) => [index("varieties_category_idx").on(table.category)]
 );
 
-export const zones = pgTable("zones", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  zoneType: text("zone_type")
-    .$type<ZoneType>()
-    .notNull()
-    .default("indoor"),
-  description: text("description"),
-  dimensionsCm: text("dimensions_cm"),
-  lightingSpec: text("lighting_spec"),
-  targetTempMinC: doublePrecision("target_temp_min_c"),
-  targetTempMaxC: doublePrecision("target_temp_max_c"),
-  targetHumidityMinPct: integer("target_humidity_min_pct"),
-  targetHumidityMaxPct: integer("target_humidity_max_pct"),
-  targetVpdMinKpa: doublePrecision("target_vpd_min_kpa"),
-  targetVpdMaxKpa: doublePrecision("target_vpd_max_kpa"),
-  isPublic: boolean("is_public").notNull().default(true),
-  isPublicTelemetry: boolean("is_public_telemetry").notNull().default(true),
-  sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const zones = pgTable(
+  "zones",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerId: uuid("owner_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    zoneType: text("zone_type")
+      .$type<ZoneType>()
+      .notNull()
+      .default("indoor"),
+    description: text("description"),
+    dimensionsCm: text("dimensions_cm"),
+    lightingSpec: text("lighting_spec"),
+    targetTempMinC: doublePrecision("target_temp_min_c"),
+    targetTempMaxC: doublePrecision("target_temp_max_c"),
+    targetHumidityMinPct: integer("target_humidity_min_pct"),
+    targetHumidityMaxPct: integer("target_humidity_max_pct"),
+    targetVpdMinKpa: doublePrecision("target_vpd_min_kpa"),
+    targetVpdMaxKpa: doublePrecision("target_vpd_max_kpa"),
+    isPublic: boolean("is_public").notNull().default(true),
+    isPublicTelemetry: boolean("is_public_telemetry").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("zones_owner_idx").on(table.ownerId)]
+);
 
 export const plants = pgTable(
   "plants",
@@ -323,26 +338,33 @@ export const plantPhotos = pgTable(
   (table) => [index("plant_photos_plant_taken_idx").on(table.plantId, table.takenAt)]
 );
 
-export const iotDevices = pgTable("iot_devices", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  zoneId: uuid("zone_id").references(() => zones.id, { onDelete: "set null" }),
-  name: text("name").notNull(),
-  deviceKey: text("device_key").notNull().unique(),
-  hardwareType: text("hardware_type")
-    .$type<HardwareType>()
-    .notNull()
-    .default("esp32"),
-  apiTokenHash: text("api_token_hash").notNull(),
-  apiTokenPrefix: text("api_token_prefix").notNull(),
-  firmwareVersion: text("firmware_version"),
-  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
-  batteryPct: doublePrecision("battery_pct"),
-  rssiDbm: integer("rssi_dbm"),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const iotDevices = pgTable(
+  "iot_devices",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerId: uuid("owner_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    zoneId: uuid("zone_id").references(() => zones.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    deviceKey: text("device_key").notNull().unique(),
+    hardwareType: text("hardware_type")
+      .$type<HardwareType>()
+      .notNull()
+      .default("esp32"),
+    apiTokenHash: text("api_token_hash").notNull(),
+    apiTokenPrefix: text("api_token_prefix").notNull(),
+    firmwareVersion: text("firmware_version"),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    batteryPct: doublePrecision("battery_pct"),
+    rssiDbm: integer("rssi_dbm"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("iot_devices_owner_idx").on(table.ownerId)]
+);
 
 export const sensors = pgTable(
   "sensors",

@@ -119,6 +119,7 @@ interface PlantDetailClientProps {
   canEdit: boolean;
   canSeeTelemetry: boolean;
   isAuthenticated: boolean;
+  ownerUsername?: string | null;
 }
 
 type TabKey = "logs" | "photos" | "variety" | "conditions";
@@ -131,6 +132,7 @@ export function PlantDetailClient({
   canEdit,
   canSeeTelemetry,
   isAuthenticated,
+  ownerUsername,
 }: PlantDetailClientProps) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -317,7 +319,10 @@ export function PlantDetailClient({
 
   return (
     <div className={styles.container}>
-      <Link href="/" className={`${styles.backLink} no-print`}>
+      <Link
+        href={ownerUsername ? `/${ownerUsername}` : "/"}
+        className={`${styles.backLink} no-print`}
+      >
         <ArrowLeft size={15} /> Takaisin puutarhaan
       </Link>
 

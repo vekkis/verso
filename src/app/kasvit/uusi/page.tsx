@@ -1,6 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getSessionUser } from "@/lib/auth/session";
 import { canEdit } from "@/lib/auth/guards";
@@ -40,6 +40,7 @@ export default async function NewPlantPage({
       name: schema.zones.name,
     })
     .from(schema.zones)
+    .where(eq(schema.zones.ownerId, user.id))
     .orderBy(asc(schema.zones.sortOrder), asc(schema.zones.name));
 
   return (

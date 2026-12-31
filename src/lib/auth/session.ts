@@ -10,8 +10,12 @@ const SESSION_TTL_DAYS = 30;
 
 export interface SessionUser {
   id: string;
+  username: string;
   email: string;
   displayName: string;
+  gardenTitle: string | null;
+  bio: string | null;
+  isPublicProfile: boolean;
   role: UserRole;
   avatarColor: string;
 }
@@ -71,8 +75,12 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const rows = await db
       .select({
         id: schema.users.id,
+        username: schema.users.username,
         email: schema.users.email,
         displayName: schema.users.displayName,
+        gardenTitle: schema.users.gardenTitle,
+        bio: schema.users.bio,
+        isPublicProfile: schema.users.isPublicProfile,
         role: schema.users.role,
         avatarColor: schema.users.avatarColor,
         isActive: schema.users.isActive,
@@ -92,8 +100,12 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
     return {
       id: row.id,
+      username: row.username,
       email: row.email,
       displayName: row.displayName,
+      gardenTitle: row.gardenTitle,
+      bio: row.bio,
+      isPublicProfile: row.isPublicProfile,
       role: row.role,
       avatarColor: row.avatarColor,
     };

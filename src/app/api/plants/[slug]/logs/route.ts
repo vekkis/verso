@@ -50,6 +50,9 @@ export async function POST(
     .limit(1);
 
   if (!plant) return jsonError("Kasvia ei löytynyt.", 404);
+  if (plant.ownerId && plant.ownerId !== auth.user.id && auth.user.role !== "admin") {
+    return jsonError("Sinulla ei ole oikeutta lisätä merkintöjä tälle kasville.", 403);
+  }
 
   const contentType = request.headers.get("content-type") ?? "";
   let eventType: LogEventType = "note";

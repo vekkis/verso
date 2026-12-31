@@ -20,6 +20,7 @@ export function InviteRedeemForm({
   const { showToast } = useToast();
 
   const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -35,18 +36,22 @@ export function InviteRedeemForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           displayName: displayName.trim(),
+          username: username.trim() || undefined,
           email: email.trim(),
           password,
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        user?: { username: string };
+        error?: string;
+      };
       if (!res.ok) {
         setError(data.error ?? "Kutsun lunastaminen epäonnistui.");
         setSubmitting(false);
         return;
       }
       showToast("Tili luotu — tervetuloa Versoon!", "success");
-      router.push("/");
+      router.push(data.user?.username ? `/${data.user.username}` : "/");
       router.refresh();
     } catch {
       setError("Yhteysvirhe palvelimeen.");
@@ -79,6 +84,17 @@ export function InviteRedeemForm({
           minLength={2}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="inv-username">Käyttäjänimi (oman puutarhan osoite /nimi)</label>
+        <input
+          id="inv-username"
+          className="input font-mono"
+          placeholder="esim. matti (valinnainen)"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
         />
       </div>
 
