@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js build
+.next/
+out/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local env & secrets
+.env
+.env.local
+.env.*.local
+
+# Uploaded photos & local runtime data
+data/uploads/
+data/mosquitto/
+
+# Debug & OS
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+*.log

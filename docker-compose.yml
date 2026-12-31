@@ -1,0 +1,84 @@
+services:
+  verso-db:
+    image: postgres:16-alpine
+    container_name: verso-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-verso}
+      POSTGRES_USER: ${POSTGRES_USER:-verso}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-verso_dev_password}
+    volumes:
+      - verso_pgdata:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-verso} -d ${POSTGRES_DB:-verso}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  verso-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: verso-web
+    restart: unless-stopped
+    depends_on:
+      verso-db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://verso:verso_dev_password@verso-db:5432/verso}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      UPLOAD_DIR: ${UPLOAD_DIR:-/data/uploads}
+      MQTT_BROKER_URL: ${MQTT_BROKER_URL:-}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - verso_uploads:/data/uploads
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: verso-mosquitto
+    restart: unless-stopped
+    profiles: ["mqtt"]
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - verso_mosquitto_data:/mosquitto/data
+
+  verso-iot-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: verso-iot-worker
+    restart: unless-stopped
+    profiles: ["mqtt"]
+    depends_on:
+      verso-db:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    command: ["node", "/app/dist/mqtt-bridge.cjs"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://verso:verso_dev_password@verso-db:5432/verso}
+      MQTT_BROKER_URL: ${MQTT_BROKER_URL:-mqtt://mosquitto:1883}
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: verso-cloudflared
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    depends_on:
+      - verso-web
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:-}"]
+
+volumes:
+  verso_pgdata:
+  verso_uploads:
+  verso_mosquitto_data:
