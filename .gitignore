@@ -25,3 +25,9 @@ yarn-debug.log*
 yarn-error.log*
 .DS_Store
 *.log
+
+# ESP32 firmware (PlatformIO build artifacts & local secrets)
+firmware/**/.pio/
+firmware/**/.vscode/
+firmware/**/include/secrets.h
+
